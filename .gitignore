@@ -9,3 +9,4 @@ src/coverage-reports
 src/logs
 src/.coverage
 src/logs_test
+src/.env
