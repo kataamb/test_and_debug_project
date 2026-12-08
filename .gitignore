@@ -10,3 +10,4 @@ src/logs
 src/.coverage
 src/logs_test
 src/.env
+src/dump.txt
