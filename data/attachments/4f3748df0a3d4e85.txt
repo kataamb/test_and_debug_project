@@ -1,0 +1,1 @@
+id=UUID('762cc101-06bd-47bd-bbc1-4daa9dd0e941') nickname='login_3e53af0d' fio='Иванов Иван Иванович' email='login_3e53af0d@example.com' phone_number='+79991112233' password='MySecretPassword1'
