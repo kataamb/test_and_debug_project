@@ -1,21 +1,15 @@
 from fastapi import APIRouter, Depends, status
 from fastapi import HTTPException
 from uuid import UUID
-from fastapi.responses import JSONResponse
 
 from api_v1.dto.advert_dto import (
     AdvertCreateDTO,
-    AdvertUpdateFullDTO,
-    AdvertUpdatePartialDTO,
     AdvertResponseDTO,
     AdvertListResponseDTO,
-    AdvertSearchRequestDTO,
 )
 from api_v1.errors.errors import (
-    AdvertNotFoundError,
     CategoryNotFoundError,
-    ValidationError, DatabaseError,
-    AuthorizationError
+    ValidationError, DatabaseError
 )
 from core.create_jwt import get_current_user, get_optional_user
 
@@ -161,7 +155,7 @@ async def create_advert(
     except Exception as e:
         raise DatabaseError(f"Failed to create advert: {str(e)}")
 
-
+'''
 @api_v1_adverts_router.post("/search", response_model=AdvertListResponseDTO,
                            responses={
                                status.HTTP_400_BAD_REQUEST: {"description": "Validation error"},
@@ -606,3 +600,4 @@ async def delete_advert(
         raise DatabaseError(f"Failed to delete advert: {str(e)}")
 
 
+'''

@@ -23,6 +23,7 @@ from services.category_service import CategoryService
 from services.liked_service import LikedService
 from services.deal_service import DealsService
 from services.auth_service import AuthService
+from services.auth_2f_service import AuthV2Service
 
 
 # -------- Data containers
@@ -43,6 +44,7 @@ class Services:
     deals: DealsService
     liked: LikedService
     auth: AuthService
+    auth_v2: AuthV2Service
 
 
 @dataclass
@@ -65,6 +67,9 @@ class ServiceLocator:
 
     def auth_service(self) -> AuthService:
         return self.services.auth
+
+    def auth_v2_service(self) -> AuthV2Service:
+        return self.services.auth_v2
 
 
 # -------- Builder (только PostgreSQL)
@@ -96,6 +101,7 @@ async def build_service_locator(session: AsyncSession) -> ServiceLocator:
     deals_service = DealsService(deals_repo, adverts_repo, users_repo)
     liked_service = LikedService(liked_repo, adverts_repo, users_repo)
     auth_service = AuthService(users_repo)
+    auth_v2_service = AuthV2Service(users_repo)
 
     return ServiceLocator(
         session=session,
@@ -112,6 +118,7 @@ async def build_service_locator(session: AsyncSession) -> ServiceLocator:
             deals=deals_service,
             liked=liked_service,
             auth=auth_service,
+            auth_v2=auth_v2_service,
         ),
     )
 

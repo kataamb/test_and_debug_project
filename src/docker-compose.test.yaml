@@ -28,8 +28,8 @@ services:
       - DB_HOST=adverts_db
       - DB_PORT=5432
       - DB_NAME=adverts_db
-      - DB_USER=postgres
-      - DB_PASSWORD=1234
+      - DB_USER=${POSTGRES_USER}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
       - LOG_LEVEL=DEBUG
       - LOG_CONFIG=./log_config.json
     ports:
@@ -55,6 +55,9 @@ services:
     environment:
       - TEST_DB_URL=postgresql+asyncpg://postgres:1234@adverts_db:5432/adverts_db
       - APP_URL=http://app_test:8000
+      - TEST_USER_EMAIL=${TEST_USER_EMAIL}
+      - TEST_USER_PASSWORD=${TEST_USER_PASSWORD}
+      - TEST_USER_NEW_PASSWORD=${TEST_USER_NEW_PASSWORD}
     volumes:
       - ./allure-results:/app/allure-results
 

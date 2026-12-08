@@ -28,3 +28,10 @@ class FakeUserRepository(IUserRepository):
             if user.id == profile_id:
                 return True
         return False
+
+    async def update_password(self, profile_id: uuid.UUID, new_password: str) -> bool:
+        user = self._users.get(profile_id)
+        if not user:
+            return False
+        user.password = new_password
+        return True

@@ -51,3 +51,9 @@ class UserSqlBuilder(IUserSqlBuilder):
             text("SELECT 1 FROM adv_uuid.profiles WHERE id = :id LIMIT 1"),
             {"id": str(profile_id)},
         )
+
+    def update_password(self, profile_id: UUID, new_password: str) -> TextAndParams:
+        return (
+            text("UPDATE adv_uuid.profiles SET password = :password WHERE id = :id"),
+            {"id": str(profile_id), "password": new_password},
+        )

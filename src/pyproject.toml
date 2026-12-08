@@ -27,6 +27,7 @@ dependencies = [
     "allure-pytest (>=2.15.3,<3.0.0)",
     "pysqlite3-binary (>=0.5.4.post2,<0.6.0)",
     "pytest-xdist (>=3.8.0,<4.0.0)",
+    "locust (>=2.47.0,<3.0.0)",
 ]
 
 
@@ -47,6 +48,7 @@ allure-python-commons = "^2.15.3"
 pytest-cov = "^7.1.0"
 coverage = "^7.16.2"
 httpx = "^0.28.1"
+pytest-bdd = "^9.0.1"
 
 
 [tool.poetry.group.test.dependencies]

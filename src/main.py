@@ -1,4 +1,5 @@
 from __future__ import annotations
+import time
 
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
@@ -19,10 +20,12 @@ from api_v1.routers.users import api_v1_users_router
 
 from api_v2.routers.adverts import api_v2_router_adverts
 from api_v2.routers.categories import api_v2_router_categories
+from api_v2.routers.auth import api_v2_router_auth
 
 from core.create_jwt import JWTManager
 
 import logging
+
 import logging.config
 import json
 import os
@@ -70,14 +73,19 @@ app.add_middleware(
 )
 
 # ----------------- JWT Middleware -----------------
+logger = logging.getLogger("uvicorn.error")
+
 @app.middleware("http")
-async def add_user_to_request(request: Request, call_next):
-    """
-    Определяем текущего пользователя из access_token (JWT) и кладем в request.state.user.
-    Preflight-запросы (OPTIONS) пропускаются автоматически через CORSMiddleware.
-    """
+async def add_user_and_log_request(request: Request, call_next):
+    start_time = time.perf_counter()
+
+    # 1. Читаем номер терминала/воркера из заголовка (если тесты его передают)
+    worker_id = request.headers.get("X-Worker-ID", "-")
+
+    # 2. Достаем пользователя из JWT-токена
     token = request.cookies.get("access_token")
     request.state.user = None
+    user_label = "guest"
     if token:
         try:
             payload = JWTManager.decode_token(token)
@@ -86,10 +94,19 @@ async def add_user_to_request(request: Request, call_next):
                 "email": payload.get("sub"),
                 "role": payload.get("role"),
             }
+            user_label = payload.get("sub") or str(payload.get("id"))
         except Exception:
             request.state.user = None
 
+    # 3. Выполняем запрос и считаем время в миллисекундах
     response = await call_next(request)
+    duration_ms = (time.perf_counter() - start_time) * 1000
+
+    # 4. Пишем в лог: терминал, юзер, метод, путь, статус и время в мс
+    logger.info(
+        f"[Term:{worker_id}] [User:{user_label}] "
+        f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f} ms)"
+    )
     return response
 
 # ----------------- Exception Handlers -----------------
@@ -145,6 +162,11 @@ app.include_router(
 
 app.include_router(
     api_v2_router_categories,
+    prefix="/api/v2"
+)
+
+app.include_router(
+    api_v2_router_auth,
     prefix="/api/v2"
 )
 

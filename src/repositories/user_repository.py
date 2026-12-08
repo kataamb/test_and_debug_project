@@ -91,3 +91,13 @@ class UserRepository(IUserRepository):
             return result.first() is not None
         except SQLAlchemyError:
             return False
+
+    async def update_password(self, profile_id: UUID, new_password: str) -> bool:
+        try:
+            sql, params = self.builder.update_password(profile_id, new_password)
+            await self.session.execute(sql, params)
+            await self.session.commit()
+            return True
+        except SQLAlchemyError:
+            await self.session.rollback()
+            return False

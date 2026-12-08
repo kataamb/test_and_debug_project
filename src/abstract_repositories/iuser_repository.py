@@ -15,3 +15,6 @@ class IUserRepository(ABC):
 
     @abstractmethod
     async def does_exist(self, profile_id: UUID) -> bool: ...
+
+    @abstractmethod
+    async def update_password(self, profile_id: UUID, new_password: str) -> bool: ...

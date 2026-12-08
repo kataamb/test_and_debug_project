@@ -27,3 +27,6 @@ class IUserSqlBuilder(ABC):
 
     @abstractmethod
     def does_exist(self, profile_id: UUID) -> TextAndParams: ...
+
+    @abstractmethod
+    def update_password(self, profile_id: UUID, new_password: str) -> TextAndParams: ...
