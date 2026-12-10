@@ -1,1 +1,0 @@
-id=UUID('af5597b5-11a1-4118-b198-60ed2515aeaa') nickname='u1_d3156a46' fio='Иванов Иван Иванович' email='dup_d3156a46@example.com' phone_number='+79991112233' password='secure_password123'
