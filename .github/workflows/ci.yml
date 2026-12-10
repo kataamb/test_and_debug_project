@@ -11,6 +11,28 @@ permissions:
   contents: write
 
 jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Ruff, Mypy & Radon Complexity Checks
+        working-directory: ./src
+        run: |
+          docker compose -f docker-compose.test.yaml build tests
+          docker compose -f docker-compose.test.yaml run --rm --no-deps tests ruff check .
+          docker compose -f docker-compose.test.yaml run --rm --no-deps tests mypy --check-untyped-defs --namespace-packages --explicit-package-bases .
+          docker compose -f docker-compose.test.yaml run --rm --no-deps tests sh -c '
+            OUT=$(radon cc . -nc --exclude ".venv/*,tests/*");
+            if [ -n "$OUT" ]; then
+              echo "ERROR: Cyclomatic complexity > 10 detected:";
+              echo "$OUT";
+              exit 1;
+            fi
+          '
+          docker compose -f docker-compose.test.yaml run --rm --no-deps tests radon cc . -s -a -nb -o SCORE --exclude ".venv/*,tests/*"
+          docker compose -f docker-compose.test.yaml run --rm --no-deps tests radon hal . --exclude ".venv/*,tests/*"
+
   # ==================== ЭТАП 0: ПОДНЯТИЕ И ПРОВЕРКА БД ====================
   setup-db:
     runs-on: ubuntu-latest

@@ -132,13 +132,21 @@ def mock_repo_liked():
     return AsyncMock(spec=ILikedRepository)
 
 @pytest.fixture(scope="function")
-def service_liked_london(mock_repo_liked):
-    return LikedService(repo=mock_repo_liked)
+def service_liked_london(mock_repo_liked, mock_repo_advert, mock_repo_user):
+    return LikedService(
+        repo=mock_repo_liked,
+        repo_advert=mock_repo_advert,
+        repo_user=mock_repo_user,
+    )
 
 # Классический стиль
 @pytest.fixture(scope="function")
 def service_liked_classic():
-    return LikedService(repo=FakeLikedRepository())
+    return LikedService(
+        repo=FakeLikedRepository(),
+        repo_advert=FakeAdvertRepository(),
+        repo_user=FakeUserRepository(),
+    )
 
 
 #____________________________________________________________________________________

@@ -1,0 +1,26 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff Linter
+        entry: src/.venv/bin/ruff check src
+        language: system
+        pass_filenames: false
+
+      - id: mypy-check
+        name: Mypy Type Check
+        entry: bash -c 'cd src && .venv/bin/mypy --check-untyped-defs --namespace-packages --explicit-package-bases .'
+        language: system
+        pass_filenames: false
+
+      - id: radon-cyclomatic-complexity
+        name: Cyclomatic Complexity Check (max 10)
+        entry: bash -c 'cd src && OUT=$(.venv/bin/radon cc . -nc -i "tests,.venv"); if [ -n "$OUT" ]; then echo "Complexity > 10 found:"; echo "$OUT"; exit 1; fi'
+        language: system
+        pass_filenames: false
+
+      - id: radon-halstead
+        name: Halstead Complexity Metrics
+        entry: bash -c 'cd src && .venv/bin/radon hal . -i "tests,.venv"'
+        language: system
+        pass_filenames: false
