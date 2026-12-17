@@ -1,0 +1,8 @@
+services:
+  plotter:
+    build:
+      context: .
+      dockerfile: Dockerfile.plots
+    volumes:
+      - ./results:/data
+      - ./plot_step.py:/app/plot_step.py:ro
