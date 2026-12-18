@@ -120,7 +120,8 @@ jobs:
           mkdir -p allure-results traces
           docker compose -f docker-compose.test.yaml up -d --build --wait adverts_db jaeger app_test
           docker compose -f docker-compose.test.yaml run --rm --no-deps --build tests \
-            pytest tests/e2e -n 5 --dist=worksteal -v --alluredir=/app/allure-results
+          pytest tests/e2e --ignore=tests/bdd -n 5 --dist=worksteal -v --alluredir=/app/allure-results
+
           sleep 3
           curl -s "http://localhost:16686/api/traces?service=adverts-service&limit=100" > traces/jaeger_traces_e2e.json
 
