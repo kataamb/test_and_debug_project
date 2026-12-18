@@ -6,17 +6,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-#from routers.deal import deals_router
-#from routers.main import main_router
-#from routers.user import user_router
-#from routers.advert import advert_router
-#from routers.liked import likes_router
-
-#from api_v1.routers.adverts import api_v1_adverts_router
-#from api_v1.routers.categories import api_v1_categories_router
 from api_v1.routers.users import api_v1_users_router
-#from api_v1.routers.likes import api_v1_likes_router
-#from api_v1.routers.deals import api_v1_deals_router
 
 from api_v2.routers.adverts import api_v2_router_adverts
 from api_v2.routers.categories import api_v2_router_categories
@@ -25,18 +15,29 @@ from api_v2.routers.auth import api_v2_router_auth
 from core.create_jwt import JWTManager
 
 import logging
-
 import logging.config
 import json
 import os
 import sys
 from pathlib import Path
 
-
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.openapi.utils import get_openapi
-
 from starlette.routing import Route
+
+# OpenTelemetry
+from opentelemetry import trace
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+# ----------------- Env Flags -----------------
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+ENABLE_TRACING = os.getenv("ENABLE_TRACING", "false").lower() == "true"
+EXTENDED_LOGS = os.getenv("EXTENDED_LOGS", "false").lower() == "true"
+OTEL_ENDPOINT = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://jaeger:4318/v1/traces")
 
 # ----------------- Logging -----------------
 def setup_logging():
@@ -48,31 +49,54 @@ def setup_logging():
     with open(config_path, 'r') as f:
         config = json.load(f)
 
+    # Переопределяем уровни логгеров из LOG_LEVEL, чтобы управлять ими при замерах
+    if "root" in config:
+        config["root"]["level"] = LOG_LEVEL
+    if "loggers" in config:
+        for name in config["loggers"]:
+            config["loggers"][name]["level"] = LOG_LEVEL
+
     log_dir = Path("/app/logs")
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "all_logs.log"
     log_file.touch(exist_ok=True)
 
     logging.config.dictConfig(config)
-    logging.info("Logging configuration loaded successfully")
+    logging.info(f"Logging configuration loaded successfully (LOG_LEVEL={LOG_LEVEL}, EXTENDED_LOGS={EXTENDED_LOGS})")
 
 setup_logging()
 
 # ----------------- App -----------------
-app = FastAPI()#root_path="/api/v1") #root_path="/api/v1")
+app = FastAPI()
 templates = Jinja2Templates(directory="templates")
+
+# ----------------- OpenTelemetry -----------------
+def setup_tracing(fastapi_app: FastAPI):
+    if not ENABLE_TRACING:
+        logging.info("OpenTelemetry tracing is DISABLED")
+        return
+
+    resource = Resource.create({"service.name": "adverts-service"})
+    provider = TracerProvider(resource=resource)
+    otlp_exporter = OTLPSpanExporter(endpoint=OTEL_ENDPOINT)
+    provider.add_span_processor(BatchSpanProcessor(otlp_exporter))
+    trace.set_tracer_provider(provider)
+
+    FastAPIInstrumentor.instrument_app(fastapi_app)
+    logging.info(f"OpenTelemetry tracing is ENABLED -> {OTEL_ENDPOINT}")
+
+setup_tracing(app)
 
 # ----------------- CORS -----------------
 app.add_middleware(
     CORSMiddleware,
-    #allow_origins=["http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "https://a69f5b5f1fa9d9c0cb2403b3847632f7.serveousercontent.com"],
     allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# ----------------- JWT Middleware -----------------
+# ----------------- JWT & Request Logging Middleware -----------------
 logger = logging.getLogger("uvicorn.error")
 
 @app.middleware("http")
@@ -98,15 +122,28 @@ async def add_user_and_log_request(request: Request, call_next):
         except Exception:
             request.state.user = None
 
+    # В расширенном режиме дополнительно читаем заголовки и тело запроса
+    req_details = ""
+    if EXTENDED_LOGS:
+        body = await request.body()
+        body_preview = body.decode("utf-8", errors="ignore")[:500]
+        req_details = f" | headers={dict(request.headers)} | body={body_preview}"
+
     # 3. Выполняем запрос и считаем время в миллисекундах
     response = await call_next(request)
     duration_ms = (time.perf_counter() - start_time) * 1000
 
-    # 4. Пишем в лог: терминал, юзер, метод, путь, статус и время в мс
-    logger.info(
-        f"[Term:{worker_id}] [User:{user_label}] "
-        f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f} ms)"
-    )
+    # 4. Пишем в лог: в расширенном режиме — детально (DEBUG), в обычном — кратко (INFO)
+    if EXTENDED_LOGS:
+        logger.debug(
+            f"[Term:{worker_id}] [User:{user_label}] "
+            f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f} ms){req_details}"
+        )
+    else:
+        logger.info(
+            f"[Term:{worker_id}] [User:{user_label}] "
+            f"{request.method} {request.url.path} -> {response.status_code} ({duration_ms:.1f} ms)"
+        )
     return response
 
 # ----------------- Exception Handlers -----------------
@@ -135,24 +172,9 @@ async def general_database_exception_handler(request: Request, exc: Exception) -
 async def startup_event():
     for route in app.routes:
         if isinstance(route, Route):
-            #print(route.path)
             print(f"Path: {route.path}, Methods: {getattr(route, 'methods', None)}")
 
 # ----------------- Routers -----------------
-'''
-app.include_router(main_router)
-app.include_router(user_router)
-#app.include_router(advert_router)
-app.include_router(likes_router)
-app.include_router(deals_router)
-
-#app.include_router(api_v1_adverts_router)
-app.include_router(api_v1_categories_router)
-app.include_router(api_v1_users_router)
-app.include_router(api_v1_likes_router)
-app.include_router(api_v1_deals_router)
-'''
-
 app.include_router(api_v1_users_router)
 
 app.include_router(
@@ -171,8 +193,6 @@ app.include_router(
 )
 
 # ----------------- Swagger -----------------
-
-
 @app.get("/api/v0_1/docs", include_in_schema=False)
 async def v0_swagger():
     return get_swagger_ui_html(

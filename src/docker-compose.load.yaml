@@ -23,6 +23,22 @@ services:
       timeout: 3s
       retries: 20
 
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: adverts_jaeger
+    cpuset: "3"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+
   app_test:
     build: .
     container_name: adverts_app_load
@@ -30,16 +46,23 @@ services:
     depends_on:
       adverts_db:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     environment:
       - DB_HOST=adverts_db
       - DB_PORT=5432
       - DB_NAME=adverts_db
       - DB_USER=postgres
       - DB_PASSWORD=1234
-      - LOG_LEVEL=WARNING
+      - LOG_LEVEL=${LOG_LEVEL:-WARNING}
       - LOG_CONFIG=./log_config.json
+      - ENABLE_TRACING=${ENABLE_TRACING:-false}
+      - EXTENDED_LOGS=${EXTENDED_LOGS:-false}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces
     ports:
       - "8001:8000"
+    volumes:
+      - ./logs_load:/app/logs
     deploy:
       resources:
         limits:
@@ -54,7 +77,7 @@ services:
   locust:
     image: locustio/locust:2.32.2
     container_name: adverts_locust
-    cpuset:  "2"
+    cpuset: "2"
     depends_on:
       app_test:
         condition: service_healthy
@@ -89,7 +112,6 @@ services:
         limits:
           cpus: "1"
           memory: 1G
-
 
   prometheus:
     image: prom/prometheus:v2.54.1

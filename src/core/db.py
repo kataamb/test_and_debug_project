@@ -3,6 +3,10 @@ import os
 from pathlib import Path
 from typing import Literal, AsyncGenerator
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+
+EXTENDED_LOGS = os.getenv("EXTENDED_LOGS", "false").lower() == "true"
+ENABLE_TRACING = os.getenv("ENABLE_TRACING", "false").lower() == "true"
 
 def get_db_type() -> str:
     """Определяет тип БД из переменных окружения"""
@@ -26,12 +30,16 @@ DATABASES = {
     for role, creds in db_cfg["users"].items()
 }
 
-# Создаем движки
+# Создаем движки (при EXTENDED_LOGS=true включается вывод всех SQL-запросов)
 _engines = {
-    role: create_async_engine(url, future=True, echo=False, pool_pre_ping=True)
+    role: create_async_engine(url, future=True, echo=EXTENDED_LOGS, pool_pre_ping=True)
     for role, url in DATABASES.items()
 }
 
+# Инструментируем каждый ролевой движок для OpenTelemetry
+if ENABLE_TRACING:
+    for engine in _engines.values():
+        SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
 
 # Создаем фабрики сессий
 async_sessionmakers = {
