@@ -35,9 +35,6 @@ services:
       - ENABLE_TRACING=true
       - EXTENDED_LOGS=false
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces
-      - TEST_USER_EMAIL=${TEST_USER_EMAIL}
-      - TEST_USER_PASSWORD=${TEST_USER_PASSWORD}
-      - TEST_USER_NEW_PASSWORD=${TEST_USER_NEW_PASSWORD}
     ports:
       - "8001:8000"
     volumes:
@@ -59,6 +56,9 @@ services:
       app_test:
         condition: service_healthy
     environment:
+      - TEST_USER_EMAIL=${TEST_USER_EMAIL}
+      - TEST_USER_PASSWORD=${TEST_USER_PASSWORD}
+      - TEST_USER_NEW_PASSWORD=${TEST_USER_NEW_PASSWORD}
       - TEST_DB_URL=postgresql+asyncpg://postgres:1234@adverts_db:5432/adverts_db
       - APP_URL=http://app_test:8000
     volumes:
