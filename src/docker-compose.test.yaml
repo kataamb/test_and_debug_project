@@ -28,13 +28,16 @@ services:
       - DB_HOST=adverts_db
       - DB_PORT=5432
       - DB_NAME=adverts_db
-      - DB_USER=postgres
-      - DB_PASSWORD=1234
+      - DB_USER=${POSTGRES_USER}
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
       - LOG_LEVEL=DEBUG
       - LOG_CONFIG=./log_config.json
       - ENABLE_TRACING=true
       - EXTENDED_LOGS=false
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces
+      - TEST_USER_EMAIL=${TEST_USER_EMAIL}
+      - TEST_USER_PASSWORD=${TEST_USER_PASSWORD}
+      - TEST_USER_NEW_PASSWORD=${TEST_USER_NEW_PASSWORD}
     ports:
       - "8001:8000"
     volumes:
