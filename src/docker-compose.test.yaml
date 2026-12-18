@@ -18,23 +18,12 @@ services:
       timeout: 3s
       retries: 20
 
-  jaeger:
-    image: jaegertracing/all-in-one:latest
-    container_name: adverts_jaeger_tests_container
-    environment:
-      - COLLECTOR_OTLP_ENABLED=true
-    ports:
-      - "16686:16686"
-      - "4318:4318"
-
   app_test:
     build: .
     container_name: adverts_app_test_container
     depends_on:
       adverts_db:
         condition: service_healthy
-      jaeger:
-        condition: service_started
     environment:
       - DB_HOST=adverts_db
       - DB_PORT=5432
@@ -71,6 +60,15 @@ services:
       - APP_URL=http://app_test:8000
     volumes:
       - ./allure-results:/app/allure-results
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: adverts_jaeger_tests_container
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"
+      - "4318:4318"
 
 volumes:
   postgres_test_data:
